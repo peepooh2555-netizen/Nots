@@ -38,7 +38,7 @@
     flex-direction: column;
     justify-content: center;
     padding: 28px 24px;
-    background: radial-gradient(circle at center, rgba(10,10,10,0.88) 0%, rgba(4,4,4,0.97) 100%);
+    background: radial-gradient(circle at center, rgba(10,10,10,0.9) 0%, rgba(4,4,4,0.98) 100%);
     transition: opacity 0.85s ease, transform 0.85s ease;
     pointer-events: none;
   }
@@ -188,17 +188,20 @@
   const SCRIPT_LINES = [
     { prefix: '01  ', text: 'const sketch = null; // วาดรูปไม่เก่งเลยจริงๆ' },
     { prefix: '02  ', text: 'const mode = "SMT";' },
-    { prefix: '03  ', text: 'for (let i = 0; i < 10; i++) drift(base10[i]);' },
-    { prefix: '04  ', text: 'const target = resolve("คนคุยของกู");' },
+    { prefix: '03  ', text: 'for (let i = 0; i < 10; i++) stream(base10[i]);' },
+    { prefix: '04  ', text: '// แต่กูเป็น SMT วะ — นี่แหละวิธีของกู' },
     { prefix: '05  ', text: 'return heart.assemble({ monochrome: true, depth: 3 });' }
   ];
 
   const DIGITS = '0123456789';
   let w = 0, h = 0, dpr = 1, cx = 0, cy = 0;
   let particles = [];
+  let columns = [];
   let pointer = { x: -9999, y: -9999, active: false };
   let startTime = performance.now();
-  let morphProgress = 0;
+  let phase = 'intro'; // 'intro' | 'rain' | 'merge'
+  let rainStartTime = 0;
+  let mergeProgress = 0;
   let runToken = 0;
   let pulseBoost = 0;
 
@@ -211,7 +214,20 @@
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildColumns();
     buildParticles(false);
+  }
+
+  function buildColumns() {
+    const colGap = w < 600 ? 22 : 24;
+    const cols = Math.max(14, Math.floor(w / colGap));
+    columns = Array.from({ length: cols }, (_, i) => ({
+      x: (i + 0.5) * (w / cols),
+      y: -Math.random() * h,
+      speed: 3.2 + Math.random() * 4.5,
+      len: 7 + Math.floor(Math.random() * 9),
+      digits: Array.from({ length: 16 }, () => DIGITS[Math.floor(Math.random() * 10)])
+    }));
   }
 
   function heartPoint(t, layer, rNorm) {
@@ -232,21 +248,26 @@
     };
   }
 
-  function buildParticles(resetPos = true) {
-    const count = w < 600 ? 520 : 840;
+  function buildParticles(resetToRain = true) {
+    const count = w < 600 ? 540 : 860;
+    const colGap = w < 600 ? 22 : 24;
+    const cols = Math.max(14, Math.floor(w / colGap));
     const prev = particles;
+
     particles = Array.from({ length: count }, (_, i) => {
       const layer = i % 3;
       const t = Math.random() * Math.PI * 2;
       const rNorm = Math.random();
-      const angle = Math.random() * Math.PI * 2;
-      const spread = Math.max(w, h) * (0.35 + Math.random() * 0.45);
+      const colIdx = i % cols;
+      const laneX = (colIdx + 0.5) * (w / cols);
       const old = prev[i];
       return {
-        x: !resetPos && old ? old.x : cx + Math.cos(angle) * spread,
-        y: !resetPos && old ? old.y : cy + Math.sin(angle) * spread,
+        x: !resetToRain && old ? old.x : laneX,
+        y: !resetToRain && old ? old.y : -Math.random() * h * 1.2,
         vx: 0,
         vy: 0,
+        laneX,
+        laneSpeed: 3.4 + Math.random() * 4.2,
         t,
         layer,
         rNorm,
@@ -254,7 +275,7 @@
         baseAlpha: layer === 0 ? 0.96 : layer === 1 ? 0.52 : 0.24,
         digit: DIGITS[Math.floor(Math.random() * 10)],
         phase: Math.random() * Math.PI * 2,
-        delay: (i / count) * 0.45
+        delay: (i / count) * 0.35
       };
     });
   }
@@ -267,11 +288,13 @@
 
   async function runCodeSequence() {
     const token = ++runToken;
+    phase = 'intro';
+    mergeProgress = 0;
     introEl.classList.remove('done');
     captionEl.classList.remove('show');
     statusEl.textContent = 'COMPILING';
     linesEl.innerHTML = '';
-    morphProgress = 0;
+    buildColumns();
     buildParticles(true);
 
     const caret = document.createElement('span');
@@ -296,16 +319,26 @@
         if (!ok) return;
       }
 
-      const pauseOk = await sleep(240, token);
+      const pauseOk = await sleep(220, token);
       if (!pauseOk) return;
     }
 
-    const holdOk = await sleep(420, token);
+    const holdOk = await sleep(380, token);
     if (!holdOk) return;
 
+    // เฟส 1: เลขไหลเป็นแถวลงมาก่อน
     introEl.classList.add('done');
-    statusEl.textContent = 'ASSEMBLING';
+    phase = 'rain';
+    rainStartTime = performance.now();
+    statusEl.textContent = 'STREAMING // 0-9';
+
+    const rainOk = await sleep(1750, token);
+    if (!rainOk) return;
+
+    // เฟส 2: ค่อยๆ รวมตัวกันเป็นหัวใจ
+    phase = 'merge';
     startTime = performance.now();
+    statusEl.textContent = 'ASSEMBLING';
 
     const capOk = await sleep(950, token);
     if (!capOk) return;
@@ -315,20 +348,42 @@
 
   function render(now) {
     const tSec = (now - startTime) / 1000;
-    if (introEl.classList.contains('done')) {
-      morphProgress = Math.min(1, morphProgress + 0.014);
-    }
 
-    ctx.fillStyle = 'rgba(4, 4, 4, 0.24)';
+    ctx.fillStyle = phase === 'rain' ? 'rgba(4, 4, 4, 0.16)' : 'rgba(4, 4, 4, 0.24)';
     ctx.fillRect(0, 0, w, h);
 
-    pulseBoost *= 0.92;
-    const beat = 1 + (Math.sin(tSec * 4.2) * 0.032 + pulseBoost * 0.09) * morphProgress;
+    if (phase === 'merge') {
+      mergeProgress = Math.min(1, mergeProgress + 0.013);
+    }
 
-    // เส้นวงแหวนจางๆ ด้านหลังหัวใจตอนประกอบเสร็จ
-    if (morphProgress > 0.35) {
+    // แถวเลขฐาน 10 ไหลลงด้านหลังในช่วง rain และค่อยๆ จางลงตอนรวมเป็นหัวใจ
+    const rainAlphaScale = phase === 'rain' ? 1 : Math.max(0, 0.22 * (1 - mergeProgress));
+    if (rainAlphaScale > 0.01) {
+      ctx.font = '13px ui-monospace, monospace';
+      for (const col of columns) {
+        col.y += col.speed;
+        if (col.y - col.len * 16 > h) {
+          col.y = -Math.random() * 140;
+        }
+        if (Math.random() < 0.12) {
+          col.digits[Math.floor(Math.random() * col.digits.length)] = DIGITS[Math.floor(Math.random() * 10)];
+        }
+        for (let k = 0; k < col.len; k++) {
+          const py = col.y - k * 16;
+          if (py < -20 || py > h + 20) continue;
+          const headBoost = k === 0 ? 1 : Math.max(0.12, 1 - k / col.len);
+          ctx.fillStyle = `rgba(255,255,255,${(headBoost * 0.42 * rainAlphaScale).toFixed(3)})`;
+          ctx.fillText(col.digits[k % col.digits.length], col.x, py);
+        }
+      }
+    }
+
+    pulseBoost *= 0.92;
+    const beat = 1 + (Math.sin(tSec * 4.2) * 0.032 + pulseBoost * 0.09) * mergeProgress;
+
+    if (mergeProgress > 0.35) {
       ctx.save();
-      ctx.strokeStyle = `rgba(255,255,255,${(morphProgress - 0.35) * 0.12})`;
+      ctx.strokeStyle = `rgba(255,255,255,${(mergeProgress - 0.35) * 0.12})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx, cy, Math.min(w, h) * 0.27 * beat, 0, Math.PI * 2);
@@ -336,40 +391,53 @@
       ctx.restore();
     }
 
+    const rainElapsed = (now - rainStartTime) / 1000;
+
     for (const p of particles) {
-      const target = heartPoint(p.t, p.layer, p.rNorm);
-      const tx = cx + (target.x - cx) * beat;
-      const ty = cy + (target.y - cy) * beat;
+      if (phase === 'rain' || phase === 'intro') {
+        p.x = p.laneX;
+        p.y += p.laneSpeed * (phase === 'rain' ? 1.15 : 0.45);
+        if (p.y > h + 24) p.y = -24;
+      } else {
+        const target = heartPoint(p.t, p.layer, p.rNorm);
+        const tx = cx + (target.x - cx) * beat;
+        const ty = cy + (target.y - cy) * beat;
 
-      const localMorph = Math.max(0, Math.min(1, (morphProgress - p.delay) / (1 - p.delay)));
-      const pull = 0.012 + localMorph * 0.085;
+        const localMorph = Math.max(0, Math.min(1, (mergeProgress - p.delay) / (1 - p.delay)));
+        const pull = 0.01 + localMorph * 0.082;
 
-      p.vx += (tx - p.x) * pull;
-      p.vy += (ty - p.y) * pull;
+        p.vx += (tx - p.x) * pull;
+        p.vy += (ty - p.y) * pull;
 
-      const dx = p.x - pointer.x;
-      const dy = p.y - pointer.y;
-      const distSq = dx * dx + dy * dy;
-      const radius = 120;
-      if (distSq < radius * radius && distSq > 0.01) {
-        const d = Math.sqrt(distSq);
-        const force = (1 - d / radius) * (pointer.active ? 7.5 : 2.8);
-        p.vx += (dx / d) * force;
-        p.vy += (dy / d) * force;
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const distSq = dx * dx + dy * dy;
+        const radius = 120;
+        if (distSq < radius * radius && distSq > 0.01) {
+          const d = Math.sqrt(distSq);
+          const force = (1 - d / radius) * (pointer.active ? 7.5 : 2.8);
+          p.vx += (dx / d) * force;
+          p.vy += (dy / d) * force;
+        }
+
+        p.vx *= 0.85;
+        p.vy *= 0.85;
+        p.x += p.vx;
+        p.y += p.vy;
       }
 
-      p.vx *= 0.85;
-      p.vy *= 0.85;
-      p.x += p.vx;
-      p.y += p.vy;
-
-      if (Math.random() < 0.04) {
+      if (Math.random() < 0.045) {
         p.digit = DIGITS[Math.floor(Math.random() * 10)];
       }
 
       const shimmer = 0.8 + 0.2 * Math.sin(tSec * 4.8 + p.phase);
-      const alpha = p.baseAlpha * shimmer * (0.18 + 0.82 * Math.max(localMorph, morphProgress * 0.5));
+      const visibility = phase === 'intro'
+        ? 0.14
+        : phase === 'rain'
+          ? Math.min(0.65, 0.2 + rainElapsed * 0.22)
+          : (0.45 + 0.55 * mergeProgress);
 
+      const alpha = p.baseAlpha * shimmer * visibility;
       ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
       ctx.font = `${p.size}px ui-monospace, monospace`;
       ctx.fillText(p.digit, p.x, p.y);
