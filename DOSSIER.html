@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLASSIFIED DOSSIER // 1620</title>
+  <style>
+    :root {
+      --bg: #070707;
+      --panel: #0d0d0d;
+      --ink: #f2f2f2;
+      --muted: #8a8a8a;
+      --line: #262626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(255,255,255,0.025) 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 2;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .audio-btn {
+      background: #0d0d0d;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+    }
+
+    .audio-btn.on {
+      border-color: var(--ink);
+      box-shadow: 0 0 10px rgba(255,255,255,0.2);
+    }
+
+    .card {
+      background: rgba(13, 13, 13, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 24px 60px rgba(0,0,0,0.75);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--ink), transparent);
+      opacity: 0.55;
+    }
+
+    .title { font-size: 18px; letter-spacing: 0.12em; margin-bottom: 6px; }
+    .sub { font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 18px 0 14px;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      border: 1px solid var(--ink);
+      background: transparent;
+      transform: rotate(45deg);
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dot.filled {
+      background: var(--ink);
+      box-shadow: 0 0 14px rgba(255,255,255,0.65);
+      transform: rotate(45deg) scale(1.1);
+    }
+
+    .status-line {
+      min-height: 24px;
+      text-align: center;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 310px;
+      margin: 0 auto;
+    }
+
+    .key {
+      height: 56px;
+      background: #090909;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      font-family: inherit;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.08s ease, border-color 0.12s ease;
+    }
+
+    .key:hover { border-color: var(--ink); background: #151515; }
+    .key:active { transform: scale(0.96); background: var(--ink); color: var(--bg); }
+
+    .shake { animation: shake 0.34s cubic-bezier(.36,.07,.19,.97) both; }
+
+    @keyframes shake {
+      10%, 90% { transform: translateX(-4px); }
+      20%, 80% { transform: translateX(6px); }
+      30%, 50%, 70% { transform: translateX(-8px); }
+      40%, 60% { transform: translateX(8px); }
+    }
+
+    .breach-box {
+      display: none;
+      border: 1px solid var(--ink);
+      background: #050505;
+      padding: 18px;
+      margin-top: 18px;
+    }
+
+    .breach-box.active { display: block; animation: fadeIn 0.25s ease; }
+
+    .breach-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #3a3a3a;
+      margin-bottom: 12px;
+      animation: blink 0.8s steps(2, start) infinite;
+    }
+
+    .breach-log {
+      font-size: 12px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      color: #d8d8d8;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      background: var(--ink);
+      color: var(--bg);
+      border: 1px solid var(--ink);
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+
+    .btn.ghost { background: transparent; color: var(--ink); }
+
+    .dossier { display: none; }
+    .dossier.active { display: block; animation: fadeIn 0.45s ease; }
+
+    .dossier-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    .stamp {
+      border: 1px solid var(--ink);
+      padding: 4px 10px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      align-self: flex-start;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .box {
+      border: 1px solid var(--line);
+      background: #090909;
+      padding: 14px 16px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.38s ease, transform 0.38s ease, border-color 0.2s ease;
+    }
+
+    .box.show { opacity: 1; transform: translateY(0); }
+    .box:hover { border-color: #555; }
+    .box-label { font-size: 10px; letter-spacing: 0.16em; color: var(--muted); margin-bottom: 8px; }
+    .box-value { font-size: 14px; line-height: 1.65; color: var(--ink); }
+
+    .red-code {
+      border: 1px solid var(--ink);
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255,255,255,0.03),
+        rgba(255,255,255,0.03) 8px,
+        transparent 8px,
+        transparent 16px
+      );
+      padding: 16px;
+      margin: 14px 0;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .red-code.show { opacity: 1; transform: translateY(0); }
+
+    .red-code-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      margin-bottom: 8px;
+      animation: blink 1.2s steps(2, start) infinite;
+    }
+
+    .note-box {
+      border-left: 2px solid var(--ink);
+      padding: 14px 16px;
+      background: #0b0b0b;
+      margin-top: 16px;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .note-box.show { opacity: 1; }
+    .note-text { font-size: 14px; line-height: 1.8; min-height: 28px; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    @keyframes blink { 50% { opacity: 0.35; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="hud-top">
+      <span>SYS // ARCHIVE_N0TS</span>
+      <div class="hud-right">
+        <button class="audio-btn" id="audioBtn" type="button">AUDIO: OFF</button>
+        <span id="clock">00:00:00</span>
+      </div>
+    </div>
+
+    <section class="card" id="lockCard">
+      <div class="title">CLASSIFIED DOSSIER // PIN GATE</div>
+      <div class="sub">ENTER 4-DIGIT ACCESS CODE TO DECRYPT SUBJECT FILE</div>
+
+      <div class="pin-dots" id="pinDots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+
+      <div class="status-line" id="statusLine">ATTEMPTS LEFT: 3</div>
+
+      <div class="keypad" id="keypad">
+        <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+        <button class="key" data-k="CLR">CLR</button><button class="key" data-k="0">0</button><button class="key" data-k="DEL">DEL</button>
+      </div>
+
+      <div class="breach-box" id="breachBox">
+        <div class="breach-header"><span>[!] FAKE BREACH PROTOCOL</span><span>SIMULATION ONLY</span></div>
+        <div class="breach-log" id="breachLog"></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" id="retryBtn">TRY AGAIN</button>
+          <button class="btn ghost" id="hintBtn">SHOW HINT</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card dossier" id="dossierCard">
+      <div class="dossier-head">
+        <div>
+          <div class="title">SUBJECT: อันอัน</div>
+          <div class="sub" style="margin-bottom:0;">AFFILIATION: ญ.ส. — SMA // CLEARANCE: GRANTED</div>
+        </div>
+        <div class="stamp">DECLASSIFIED</div>
+      </div>
+
+      <div class="grid">
+        <div class="box" data-anim><div class="box-label">PHYSICAL SPECS</div><div class="box-value">สูง 151 ซม. · หนัก 35 กก.<br/>ลักษณะเด่น: ใส่แว่น</div></div>
+        <div class="box" data-anim><div class="box-label">PERSONALITY</div><div class="box-value">ขี้เล่น · พูดตรง · ใส่ใจ · น่ารัก</div></div>
+        <div class="box" data-anim><div class="box-label">FAVORITE ANIMAL</div><div class="box-value">โกลเด้น รีทรีฟเวอร์</div></div>
+        <div class="box" data-anim><div class="box-label">LIKES // FOOD &amp; VIBE</div><div class="box-value">มิ้นท์ · ก๋วยเตี๋ยวน้ำใส</div></div>
+        <div class="box" data-anim><div class="box-label">DISLIKES // DO NOT SERVE</div><div class="box-value">เนื้อ · ทุเรียน</div></div>
+        <div class="box" data-anim><div class="box-label">SPORTS &amp; GAMES</div><div class="box-value">แบดมินตัน · RoV · Roblox</div></div>
+      </div>
+
+      <div class="box" data-anim style="margin-bottom:12px;">
+        <div class="box-label">SLEEP PATTERN // LOG</div>
+        <div class="box-value">ปกติเข้านอน ~22:00 (4 ทุ่ม) · ถ้าติดซีรีส์ยืดถึง 00:00 (เที่ยงคืน)</div>
+      </div>
+
+      <div class="red-code" data-anim>
+        <div class="red-code-top"><span>RED CODE // STRICT BOUNDARY</span><span>LOCKED</span></div>
+        <div class="box-value">อย่าไปก้าวก่ายโดยเด็ดขาด</div>
+      </div>
+
+      <div class="note-box" data-anim>
+        <div class="box-label">FINAL NOTE</div>
+        <div class="note-text" id="finalNote"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="replayAnimBtn">REPLAY ANIMATION</button>
+        <button class="btn ghost" id="lockAgainBtn">LOCK FILE</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CORRECT_PIN = "1620";
+    const FINAL_NOTE_TEXT = "ไอเด็กดื้อเอ๋ยเมื่อวานนอนดึกอะไม่ดีเลย แต่ก็ยังเป็นเด็กดีอยู่ดีแหละ";
+
+    let entered = "", fails = 0, breachRunning = false;
+    let audioCtx = null, loopTimer = null, audioOn = false, step = 0;
+
+    const dots = [...document.querySelectorAll(".dot")];
+    const statusLine = document.getElementById("statusLine");
+    const lockCard = document.getElementById("lockCard");
+    const dossierCard = document.getElementById("dossierCard");
+    const breachBox = document.getElementById("breachBox");
+    const breachLog = document.getElementById("breachLog");
+    const finalNoteEl = document.getElementById("finalNote");
+    const audioBtn = document.getElementById("audioBtn");
+
+    setInterval(() => {
+      document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 8);
+    }, 1000);
+
+    // Minimal ambient synth bed (Web Audio API, no external files)
+    function playTone(freq, dur, type = "triangle", gainVal = 0.03) {
+      if (!audioOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    }
+
+    function startAmbient() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      audioOn = true;
+      audioBtn.textContent = "AUDIO: ON";
+      audioBtn.classList.add("on");
+      clearInterval(loopTimer);
+      const notes = [220, 261.63, 329.63, 293.66, 220, 196, 246.94, 293.66];
+      loopTimer = setInterval(() => {
+        if (!audioOn) return;
+        playTone(notes[step % notes.length], 1.1, "sine", 0.025);
+        if (step % 4 === 0) playTone(110, 1.8, "triangle", 0.02);
+        step++;
+      }, 620);
+    }
+
+    function stopAmbient() {
+      audioOn = false;
+      clearInterval(loopTimer);
+      audioBtn.textContent = "AUDIO: OFF";
+      audioBtn.classList.remove("on");
+    }
+
+    audioBtn.addEventListener("click", () => (audioOn ? stopAmbient() : startAmbient()));
+
+    function renderDots() {
+      dots.forEach((d, i) => d.classList.toggle("filled", i < entered.length));
+    }
+
+    function triggerShake() {
+      lockCard.classList.remove("shake");
+      void lockCard.offsetWidth;
+      lockCard.classList.add("shake");
+    }
+
+    function runFakeBreach() {
+      if (breachRunning) return;
+      breachRunning = true;
+      breachBox.classList.add("active");
+      breachLog.textContent = "";
+      const lines = [
+        "> ACCESS DENIED x3 — TRIGGERING PRANK SCAN...",
+        "> scanning gallery: 0 real files accessed (safe)",
+        "> stealing snacks: 100% mint & clear noodle quota",
+        "> muting notification drama: OK",
+        "> verdict: น่าจะกดมั่วมากกว่าแฮกนะ กลับไปตั้งสติแล้วกดใหม่"
+      ];
+      let i = 0;
+      const t = setInterval(() => {
+        breachLog.textContent += (i ? "\n" : "") + lines[i++];
+        if (i >= lines.length) { clearInterval(t); breachRunning = false; }
+      }, 340);
+    }
+
+    function checkPin() {
+      if (entered === CORRECT_PIN) {
+        playTone(660, 0.25, "triangle", 0.04);
+        statusLine.textContent = "ACCESS GRANTED // UNPACKING DOSSIER...";
+        setTimeout(() => {
+          lockCard.style.display = "none";
+          dossierCard.classList.add("active");
+          animateDossier();
+        }, 320);
+        return;
+      }
+      playTone(150, 0.22, "sawtooth", 0.025);
+      fails++; triggerShake(); entered = ""; renderDots();
+      if (fails >= 3) { statusLine.textContent = "INTRUSION ALERT // 3 FAILED ATTEMPTS"; runFakeBreach(); }
+      else statusLine.textContent = `WRONG PIN // ATTEMPTS LEFT: ${3 - fails}`;
+    }
+
+    function animateDossier() {
+      const items = [...dossierCard.querySelectorAll("[data-anim]")];
+      items.forEach((el) => el.classList.remove("show"));
+      finalNoteEl.textContent = "";
+      items.forEach((el, idx) => setTimeout(() => el.classList.add("show"), 120 * idx));
+      setTimeout(() => {
+        let i = 0;
+        const t = setInterval(() => {
+          finalNoteEl.textContent += FINAL_NOTE_TEXT[i++] || "";
+          if (i >= FINAL_NOTE_TEXT.length) clearInterval(t);
+        }, 36);
+      }, 120 * items.length + 180);
+    }
+
+    document.getElementById("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest(".key");
+      if (!btn || breachRunning) return;
+      if (!audioCtx) startAmbient(); // เริ่มเพลงคลออัตโนมัติเมื่อกดปุ่มแรก
+      playTone(520, 0.06, "square", 0.012);
+      const k = btn.dataset.k;
+      if (k === "CLR") { entered = ""; renderDots(); return; }
+      if (k === "DEL") { entered = entered.slice(0, -1); renderDots(); return; }
+      if (entered.length < 4) { entered += k; renderDots(); if (entered.length === 4) checkPin(); }
+    });
+
+    document.getElementById("retryBtn").addEventListener("click", () => {
+      fails = 0; entered = ""; renderDots(); breachBox.classList.remove("active"); statusLine.textContent = "ATTEMPTS LEFT: 3";
+    });
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      breachLog.textContent += "\n> HINT: รหัส 4 หลักที่ตั้งไว้ (1620)";
+    });
+    document.getElementById("replayAnimBtn").addEventListener("click", animateDossier);
+    document.getElementById("lockAgainBtn").addEventListener("click", () => {
+      dossierCard.classList.remove("active"); lockCard.style.display = "block";
+      fails = 0; entered = ""; renderDots(); breachBox.classList.remove("active"); statusLine.textContent = "ATTEMPTS LEFT: 3";
+    });
+  </script>
+</body>
+</html>
